@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PostureAI — AI Posture Correction (No API Required)</title>
+  <meta name="description" content="Real-time AI posture analysis powered by MediaPipe — runs entirely in your browser with no API key, no billing, no internet required after model load.">
+  <meta name="theme-color" content="#04060f">
+  <link rel="stylesheet" href="style.css">
+
+  <!-- ── MediaPipe Pose (loads WASM model from CDN, runs 100% in-browser) ── -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- ══════════════════════ NAVIGATION ══════════════════════ -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-logo">
+        <div class="logo-mark">P</div>
+        Posture<span class="nav-accent">AI</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <button class="nav-link" data-scroll-to="upload-section">Upload Photo</button>
+        <button class="nav-link" data-scroll-to="live-section">Live Camera</button>
+        <button class="nav-link" data-scroll-to="results-section">Results</button>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Model loading status replaces old API key button -->
+        <span id="model-status" class="model-status status-loading">⏳ Loading AI…</span>
+        <!-- Badge: no API needed -->
+        <span class="free-badge">🔒 No API &amp; Free</span>
+      </div>
+    </div>
+  </nav>
+
+
+  <!-- ══════════════════════ HERO ══════════════════════ -->
+  <section class="hero" id="hero-section">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="hero-orb hero-orb-1"></div>
+      <div class="hero-orb hero-orb-2"></div>
+      <div class="hero-orb hero-orb-3"></div>
+      <div class="hero-grid"></div>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-badge">
+        On-Device AI · Real-Time · No API Required
+      </div>
+
+      <h1 class="hero-title">
+        Correct Your<br>
+        <span class="animated-word" id="animated-word">Posture</span>
+        <br>with AI
+      </h1>
+
+      <p class="hero-subtitle">
+        Upload a photo or use your live webcam. MediaPipe AI analyzes your body landmarks
+        in real time — <strong>100% free, no API key, no billing.</strong>
+      </p>
+
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="hero-upload-btn" aria-label="Upload photo for analysis">
+          <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          Upload Photo
+        </button>
+        <button class="btn btn-secondary" data-scroll-to="live-section">
+          <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.069A1 1 0 0121 8.868V15.13a1 1 0 01-1.447.9L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          Live Camera
+        </button>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-stat-num">🦴</span>
+          <span class="hero-stat-label">MediaPipe AI</span>
+        </div>
+        <div class="hero-divider"></div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">∞</span>
+          <span class="hero-stat-label">Real-Time</span>
+        </div>
+        <div class="hero-divider"></div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">🎤</span>
+          <span class="hero-stat-label">Voice Coach</span>
+        </div>
+        <div class="hero-divider"></div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">$0</span>
+          <span class="hero-stat-label">No Billing</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-scroll" aria-hidden="true">
+      <span>Scroll to start</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ HOW IT WORKS ══════════════════════ -->
+  <section class="page-section" id="how-section" style="padding-top: var(--s-16); padding-bottom: var(--s-16);">
+    <div class="section-container">
+      <div class="how-grid reveal-on-scroll">
+        <div class="how-step glass-card">
+          <div class="how-icon">🦴</div>
+          <h3>1. AI Detects Body</h3>
+          <p>MediaPipe maps 33 body landmarks including shoulders, spine, hips — all processed locally on your device.</p>
+        </div>
+        <div class="how-step glass-card">
+          <div class="how-icon">📐</div>
+          <h3>2. Measures Alignment</h3>
+          <p>Angles and distances between joints are computed to detect forward head, rounded shoulders, pelvic tilt, and more.</p>
+        </div>
+        <div class="how-step glass-card">
+          <div class="how-icon">🏋️</div>
+          <h3>3. Personalized Plan</h3>
+          <p>Based on detected issues, you get a targeted exercise routine and nutrition recommendations to fix your posture.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ UPLOAD SECTION ══════════════════════ -->
+  <section class="page-section" id="upload-section" aria-labelledby="upload-heading">
+    <div class="section-container">
+      <div class="section-header reveal-on-scroll">
+        <div class="section-label">Step 01</div>
+        <h2 class="section-title" id="upload-heading">Upload Your Photo</h2>
+        <p class="section-subtitle">Drop a clear, well-lit photo showing your full or upper body. AI detects 33 landmarks to analyze your alignment.</p>
+      </div>
+
+      <div class="upload-grid">
+        <div class="dropzone reveal-on-scroll" id="dropzone" role="button" tabindex="0" aria-label="Upload posture photo">
+          <div class="dropzone-content" id="dropzone-content">
+            <div class="upload-icon-wrap">
+              <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+              </svg>
+            </div>
+            <p class="upload-title">Drop your photo here</p>
+            <p class="upload-hint">or click to browse · JPG, PNG, WEBP</p>
+            <button class="btn btn-secondary" style="margin-top:8px;pointer-events:none">Choose Photo</button>
+          </div>
+
+          <img id="upload-preview" class="upload-preview hidden" alt="Uploaded posture photo">
+
+          <div class="dropzone-actions hidden" id="dropzone-actions">
+            <button class="btn btn-ghost" id="retake-btn">
+              <svg style="width:14px;height:14px" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+              Remove
+            </button>
+          </div>
+        </div>
+
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" class="hidden">
+
+        <div class="upload-tips reveal-on-scroll">
+          <div class="upload-tip-item">
+            <span class="tip-icon">🖼️</span>
+            <div>
+              <p class="tip-title">Full or Upper Body</p>
+              <p class="tip-desc">Include at least from the waist up. A front or side view works best for landmark detection.</p>
+            </div>
+          </div>
+          <div class="upload-tip-item">
+            <span class="tip-icon">💡</span>
+            <div>
+              <p class="tip-title">Good Lighting</p>
+              <p class="tip-desc">Natural light or a bright, evenly-lit room improves AI landmark detection accuracy.</p>
+            </div>
+          </div>
+          <div class="upload-tip-item">
+            <span class="tip-icon">👕</span>
+            <div>
+              <p class="tip-title">Fitted Clothing</p>
+              <p class="tip-desc">Tight-fitting or form-fitting clothes help MediaPipe track your body outline accurately.</p>
+            </div>
+          </div>
+          <div class="upload-tip-item">
+            <span class="tip-icon">🧍</span>
+            <div>
+              <p class="tip-title">Natural Posture</p>
+              <p class="tip-desc">Don't try to fix your posture — stand/sit as you normally would for an honest analysis.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ LIVE CAMERA ══════════════════════ -->
+  <section class="page-section" id="live-section" aria-labelledby="live-heading">
+    <div class="section-container">
+      <div class="section-header reveal-on-scroll">
+        <div class="section-label">Step 02</div>
+        <h2 class="section-title" id="live-heading">Live Camera Analysis</h2>
+        <p class="section-subtitle">Real-time pose tracking with skeleton overlay — like Google Lens for your body. Runs entirely on your device.</p>
+      </div>
+
+      <div class="camera-container">
+        <div class="camera-wrapper glass-card reveal-on-scroll">
+          <div class="camera-placeholder" id="camera-placeholder">
+            <div class="camera-placeholder-icon">📷</div>
+            <h3>Camera Not Started</h3>
+            <p>Click "Start Camera" and allow webcam access when prompted</p>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px">Stand 1–2 m from camera · Ensure good lighting</p>
+          </div>
+
+          <div class="camera-feed-wrapper hidden" id="camera-feed-wrapper">
+            <video id="camera-video" autoplay muted playsinline></video>
+            <canvas id="camera-canvas" aria-hidden="true"></canvas>
+            <div class="live-score-badge hidden" id="live-score-badge" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="camera-controls">
+          <button id="start-camera-btn" class="btn btn-primary">
+            <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Start Camera
+          </button>
+          <button id="stop-camera-btn" class="btn btn-danger hidden">
+            <svg class="btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+            </svg>
+            Stop Camera
+          </button>
+        </div>
+
+        <div class="camera-info reveal-on-scroll">
+          <div class="camera-info-item glass-card">
+            <div class="camera-info-icon">⚡</div>
+            <div class="camera-info-label">Analysis Rate</div>
+            <div class="camera-info-value">5 fps</div>
+          </div>
+          <div class="camera-info-item glass-card">
+            <div class="camera-info-icon">🔒</div>
+            <div class="camera-info-label">Privacy</div>
+            <div class="camera-info-value">On-Device</div>
+          </div>
+          <div class="camera-info-item glass-card">
+            <div class="camera-info-icon">🦴</div>
+            <div class="camera-info-label">AI Model</div>
+            <div class="camera-info-value">MediaPipe Pose</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ RESULTS ══════════════════════ -->
+  <section class="page-section hidden" id="results-section" aria-labelledby="results-heading" aria-live="polite">
+    <div class="section-container">
+      <div class="section-header">
+        <div class="section-label">Analysis Results</div>
+        <h2 class="section-title" id="results-heading">Your Posture Report</h2>
+      </div>
+
+      <div class="results-grid">
+        <!-- Score Ring -->
+        <div class="score-row glass-card reveal-on-scroll">
+          <div class="score-ring-wrap" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="130" height="130">
+              <circle id="score-ring-bg" cx="60" cy="60" r="54" fill="none" stroke-width="8"/>
+              <circle id="score-ring-progress" cx="60" cy="60" r="54" fill="none" stroke-width="8"
+                stroke-linecap="round" transform="rotate(-90 60 60)"/>
+            </svg>
+            <div class="score-center">
+              <span class="score-number" id="score-number">--</span>
+              <span class="score-max">/100</span>
+            </div>
+          </div>
+
+          <div class="score-info">
+            <div class="score-grade" id="score-grade">--</div>
+            <p class="score-summary" id="score-summary">Upload a photo or start the live camera to see your posture analysis.</p>
+          </div>
+
+          <span class="urgency-badge urgency-routine" id="urgency-badge">Awaiting Analysis</span>
+        </div>
+
+        <!-- Tabs -->
+        <div class="glass-card reveal-on-scroll" style="padding: var(--s-6);">
+          <div class="results-tabs" role="tablist">
+            <button class="result-tab active" role="tab" data-tab="issues"    id="tab-issues">🔍 Issues</button>
+            <button class="result-tab"        role="tab" data-tab="exercises" id="tab-exercises">🏋️ Exercises</button>
+            <button class="result-tab"        role="tab" data-tab="diet"      id="tab-diet">🥗 Nutrition</button>
+          </div>
+
+          <div class="tab-panel active" id="panel-issues" role="tabpanel">
+            <div class="issues-grid" id="issues-list">
+              <p class="no-data">Posture issues will appear here after analysis.</p>
+            </div>
+          </div>
+          <div class="tab-panel" id="panel-exercises" role="tabpanel">
+            <div class="exercises-list" id="exercises-list">
+              <p class="no-data">Exercise recommendations will appear here after analysis.</p>
+            </div>
+          </div>
+          <div class="tab-panel" id="panel-diet" role="tabpanel">
+            <div class="diet-grid" id="diet-list">
+              <p class="no-data">Nutrition tips will appear here after analysis.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Motivational message -->
+        <div class="motivation-card reveal-on-scroll">
+          <p class="motivation-message" id="motivation-message">Your personalized recommendation will appear after your first analysis.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ══════════════════════ FOOTER ══════════════════════ -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">PostureAI</div>
+      <p class="footer-note">
+        A university project using <strong>Google MediaPipe Pose</strong> — an open-source, on-device AI framework.
+        No camera data leaves your device. Zero API calls. Zero billing.
+      </p>
+      <p style="font-size:0.75rem;color:var(--text-muted)">
+        ⚠ Educational use only. Consult a physiotherapist for medical advice.
+      </p>
+    </div>
+  </footer>
+
+
+  <!-- ══════════════════════ VOICE WIDGET ══════════════════════ -->
+  <div class="voice-widget" id="voice-widget" role="complementary" aria-label="Voice assistant">
+    <div class="voice-controls">
+      <div id="voice-indicator" aria-hidden="true"></div>
+      <button class="voice-ctrl-btn" id="read-results-btn">🔊 Read Results</button>
+      <button class="voice-ctrl-btn" id="stop-voice-btn">⏹ Stop</button>
+    </div>
+    <button class="mic-btn" id="mic-btn" aria-label="Toggle voice commands" aria-pressed="false">
+      <div class="mic-pulse" aria-hidden="true"></div>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+      </svg>
+    </button>
+    <div class="mic-label" id="mic-label">Ask AI</div>
+  </div>
+
+
+  <!-- ══════════════════════ LOADING OVERLAY ══════════════════════ -->
+  <div class="loading-overlay" id="loading-overlay" role="status" aria-live="assertive">
+    <div class="loader-ring" aria-hidden="true"></div>
+    <p class="loading-message" id="loading-message">Detecting body landmarks…</p>
+    <div class="loading-bar-wrap" aria-hidden="true">
+      <div id="loading-bar"></div>
+    </div>
+  </div>
+
+
+  <!-- ══════════════════════ TOAST CONTAINER ══════════════════════ -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+
+  <!-- ══════════════════════ SCRIPTS ══════════════════════ -->
+  <script src="pose-analyzer.js"></script>
+  <script src="camera.js"></script>
+  <script src="voice.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Tab switching & hero button -->
+  <script>
+    // Results tabs
+    document.querySelectorAll('.result-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.result-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected','true');
+        document.getElementById('panel-' + tab.dataset.tab)?.classList.add('active');
+      });
+    });
+
+    // Hero upload button
+    document.getElementById('hero-upload-btn')?.addEventListener('click', () => {
+      document.getElementById('upload-section')?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('file-input')?.click(), 600);
+    });
+  </script>
+</body>
+</html>
